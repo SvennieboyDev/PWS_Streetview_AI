@@ -14,8 +14,16 @@ en de downloads lopen parallel, zodat het een stuk sneller gaat.
 Benodigd: dezelfde token.txt en de map testset/ (voor de uitsluitingen).
 
 Gebruik:
-  python mapillary_trainset.py               # 5000 foto's
-  python mapillary_trainset.py --aantal 10000
+  python scripts/mapillary_trainset.py               # 5000 foto's
+  python scripts/mapillary_trainset.py --aantal 10000
+
+Versie 2 (tegen maker-lekkage), aanbevolen:
+  python scripts/mapillary_trainset.py --map data/trainset_v2 --aantal 8000 --max-per-maker 25 --zonder-testmakers
+    --max-per-maker N     hooguit N foto's per Mapillary-gebruiker, zodat het
+                          model veel verschillende camera's ziet en niet één
+                          maker kan "herkennen";
+    --zonder-testmakers   geen enkele foto van makers die in de testset zitten,
+                          zodat de testscore eerlijk is.
 
 Je kunt het script stoppen (Ctrl+C) en later opnieuw starten; het gaat dan
 verder. Wil je later meer data, start het dan met een hoger --aantal.
@@ -30,12 +38,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Altijd vanuit de projectmap werken (de map boven scripts/), waar je het script ook start
+import os as _os
+_os.chdir(Path(__file__).resolve().parent.parent)
+
 import requests
 
 import mapillary_testset as mt
 
 # ---------------- Instellingen ----------------
-TRAIN_MAP = Path("trainset")
+TRAIN_MAP = Path("data/trainset")
 CSV_BESTAND = TRAIN_MAP / "trainset.csv"
 MIN_AFSTAND_TEST_KM = 2.0       # nooit dichter bij een testfoto dan dit
 PER_VAK = 3                     # max. foto's per zoekvakje
@@ -51,6 +63,11 @@ def afstand_km(lat1, lon1, lat2, lon2):
     a = (math.sin((p2 - p1) / 2) ** 2
          + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
     return 2 * 6371.0 * math.asin(math.sqrt(a))
+
+
+def lees_testmakers():
+    with open(mt.CSV_BESTAND, newline="", encoding="utf-8") as f:
+        return {r["maker"] for r in csv.DictReader(f)}
 
 
 def lees_testset():
@@ -87,7 +104,20 @@ def main():
     parser = argparse.ArgumentParser(description="Trainingsset ophalen van Mapillary")
     parser.add_argument("--aantal", type=int, default=5000,
                         help="hoeveel trainingsfoto's in totaal (standaard 5000)")
+    parser.add_argument("--map", default="data/trainset", help="map voor foto's en csv")
+    parser.add_argument("--max-per-maker", type=int, default=0,
+                        help="hooguit zoveel foto's per maker (0 = onbeperkt)")
+    parser.add_argument("--zonder-testmakers", action="store_true",
+                        help="geen foto's van makers die in de testset zitten")
     args = parser.parse_args()
+    global TRAIN_MAP, CSV_BESTAND
+    TRAIN_MAP = Path(args.map)
+    CSV_BESTAND = TRAIN_MAP / f"{TRAIN_MAP.name}.csv"
+    testmakers = lees_testmakers() if args.zonder_testmakers else set()
+    if testmakers:
+        print(f"{len(testmakers)} makers uit de testset worden overgeslagen.")
+    if args.max_per_maker:
+        print(f"Hooguit {args.max_per_maker} foto's per maker.")
 
     token = mt.lees_token()
     provincies = mt.laad_provincies()
@@ -100,14 +130,15 @@ def main():
     nl_oost = max(p["rechthoek"][2] for p in provincies)
     nl_noord = max(p["rechthoek"][3] for p in provincies)
 
-    TRAIN_MAP.mkdir(exist_ok=True)
-    bekende_ids, bekende_reeksen = set(), set()
+    TRAIN_MAP.mkdir(parents=True, exist_ok=True)
+    bekende_ids, bekende_reeksen, per_maker = set(), set(), {}
     nieuw_bestand = not CSV_BESTAND.exists()
     if not nieuw_bestand:
         with open(CSV_BESTAND, newline="", encoding="utf-8") as f:
             for rij in csv.DictReader(f):
                 bekende_ids.add(rij["image_id"])
                 bekende_reeksen.add(rij["sequence"])
+                per_maker[rij["maker"]] = per_maker.get(rij["maker"], 0) + 1
         print(f"{len(bekende_ids)} trainingsfoto's al aanwezig, ga verder.")
     if len(bekende_ids) >= args.aantal:
         print("Al genoeg foto's.")
@@ -128,6 +159,10 @@ def main():
         gekozen, reeksen_hier = [], set()
         for p in fotos:
             reeks = p.get("sequence")
+            maker = (p.get("creator") or {}).get("username", "")
+            if maker in testmakers or (args.max_per_maker and
+                                       per_maker.get(maker, 0) >= args.max_per_maker):
+                continue
             if (p.get("is_pano") or not p.get("thumb_1024_url")
                     or p["id"] in bekende_ids
                     or not reeks or reeks in bekende_reeksen
@@ -138,6 +173,8 @@ def main():
             if provincie is None or te_dicht_bij_test(lat, lon, testpunten):
                 continue
             p["_lat"], p["_lon"], p["_provincie"] = lat, lon, provincie
+            p["_maker"] = maker
+            per_maker[maker] = per_maker.get(maker, 0) + 1   # alvast reserveren
             gekozen.append(p)
             reeksen_hier.add(reeks)
             if len(gekozen) >= PER_VAK:
@@ -145,7 +182,7 @@ def main():
         return gekozen
 
     pogingen = 0
-    max_pogingen = args.aantal * 40
+    max_pogingen = args.aantal * 100
     volgende_melding = len(bekende_ids) + 100
     pool = ThreadPoolExecutor(max_workers=WERKERS)
 
@@ -176,6 +213,7 @@ def main():
                 for foto, inhoud in pool.map(download, te_downloaden):
                     if inhoud is None:
                         bekende_ids.discard(foto["id"])
+                        per_maker[foto["_maker"]] -= 1
                         continue
                     bestandsnaam = f"{foto['id']}.jpg"
                     (TRAIN_MAP / bestandsnaam).write_bytes(inhoud)
@@ -188,14 +226,14 @@ def main():
                         "lat": f"{foto['_lat']:.6f}", "lon": f"{foto['_lon']:.6f}",
                         "provincie": foto["_provincie"], "datum": datum,
                         "sequence": foto["sequence"],
-                        "maker": (foto.get("creator") or {}).get("username", ""),
+                        "maker": foto["_maker"],
                         "zoekpunt": foto["_zoekpunt"],
                     })
                 f.flush()
 
                 if len(bekende_ids) >= volgende_melding or len(bekende_ids) >= args.aantal:
                     print(f"[{len(bekende_ids)}/{args.aantal}] trainingsfoto's "
-                          f"({pogingen} plekken bekeken)")
+                          f"({pogingen} plekken bekeken, {len(per_maker)} makers)")
                     volgende_melding = len(bekende_ids) + 100
         finally:
             pool.shutdown(wait=False, cancel_futures=True)

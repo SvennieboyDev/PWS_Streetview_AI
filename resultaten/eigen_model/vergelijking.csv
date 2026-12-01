@@ -1,0 +1,8 @@
+methode,tegen,verschil_mediaan_km,interval_95_laag,interval_95_hoog,dichterbij_dan_baseline_%,binnen_25km_model,binnen_25km_baseline,mcnemar_p_25km
+Eigen: vakjes 60 km,Middelpunt (baseline),-36.8,-46.7,-25.6,62.4,68,12,3e-11
+Eigen: gewogen 40 km,Middelpunt (baseline),-32.9,-41.2,-26.6,77.2,56,12,8.4e-12
+Eigen: kNN k=5,Middelpunt (baseline),-25.5,-31.0,-17.9,65.2,39,12,1.4e-05
+StreetCLIP zonder training,Middelpunt (baseline),9.5,-3.1,22.1,37.6,23,12,0.0895
+Eigen: slim (25 vakjes),Middelpunt (baseline),-38.4,-47.8,-27.0,61.6,73,12,1.8e-12
+Eigen: slim + verfijning,Middelpunt (baseline),-41.6,-49.7,-30.0,64.4,72,12,7.3e-14
+Willekeurig punt (baseline),Middelpunt (baseline),25.3,9.6,38.9,30.4,15,12,0.7011

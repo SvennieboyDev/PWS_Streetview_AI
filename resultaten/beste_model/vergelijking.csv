@@ -1,0 +1,4 @@
+methode,tegen,verschil_mediaan_km,interval_95_laag,interval_95_hoog,dichterbij_%,binnen_25km_model,binnen_25km_tegen,mcnemar_p_25km
+Beste model (onbekende maker),Beste model (bekende maker),48.2,35.2,61.3,20.8,34,104,4.2e-15
+Beste model (onbekende maker),Vorige beste,37.1,23.6,48.4,31.6,34,72,1.1e-05
+Beste model (onbekende maker),Middelpunt (baseline),-4.5,-16.4,7.2,46.8,34,12,0.0013

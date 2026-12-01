@@ -1,0 +1,6 @@
+methode,land_goed_alle_%,top3_alle_%,land_goed_zinvol_%,top3_zinvol_%
+Altijd meest voorkomende land,5.0,9.1,4.4,8.6
+StreetCLIP zonder training,51.7,78.4,54.6,81.1
+Logistische regressie (zoals ronde 2),55.2,79.8,59.1,82.4
+Ensemble,55.0,79.3,58.7,82.3
+Ensemble + StreetCLIP-tekst (eindmodel),54.4,80.5,57.5,82.6

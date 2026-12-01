@@ -6,6 +6,14 @@ token.txt
 __pycache__/
 
 # Te groot voor GitHub (staat lokaal)
-trainset/
-embeddings/
+data/embeddings/
+data/trainset/*.jpg
+data/trainset_v2/*.jpg
+data/europa/*.jpg
+logs/
+*.joblib
+!resultaten/europa_beste_nacht/landmodel.joblib
 *.tmp
+
+# Hulpscript om de map te ordenen
+orden_map.py

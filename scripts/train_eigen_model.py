@@ -40,9 +40,9 @@ Benodigd:
   pip install scikit-learn   (plus wat al in requirements.txt staat)
 
 Gebruik (in de projectmap, na mapillary_trainset.py):
-  python train_eigen_model.py                    # met StreetCLIP
-  python train_eigen_model.py --encoder dinov3   # met DINOv3 (Meta, 2025)
-  python train_eigen_model.py --encoder dinov2   # met DINOv2 (Meta, 2023)
+  python scripts/train_eigen_model.py                    # met StreetCLIP
+  python scripts/train_eigen_model.py --encoder dinov3   # met DINOv3 (Meta, 2025)
+  python scripts/train_eigen_model.py --encoder dinov2   # met DINOv2 (Meta, 2023)
 Elke encoder krijgt eigen vingerafdrukken en een eigen resultatenmap
 (resultaten_eigen/, resultaten_eigen_dinov3/, ...), zodat je ze kunt vergelijken.
 
@@ -55,7 +55,7 @@ Stap 1 is het zware deel: zonder grafische kaart ongeveer 0,5-1 seconde per
 foto. De vingerafdrukken worden opgeslagen in de map 'embeddings/', dus dat
 hoeft maar één keer, en na een onderbreking gaat het verder waar het was.
 Stap 2 t/m 4 duren daarna samen zo'n 5-15 minuten.
-Leercurve overslaan: python train_eigen_model.py --zonder-leercurve
+Leercurve overslaan: python scripts/train_eigen_model.py --zonder-leercurve
 """
 
 import argparse
@@ -69,16 +69,20 @@ import warnings
 from math import comb
 from pathlib import Path
 
+# Altijd vanuit de projectmap werken (de map boven scripts/), waar je het script ook start
+import os as _os
+_os.chdir(Path(__file__).resolve().parent.parent)
+
 import numpy as np
 
 import evalueer_modellen as ev
 from mapillary_testset import laad_provincies
 
 # ---------------- Instellingen ----------------
-TRAIN_CSV = Path("trainset/trainset.csv")
-TRAIN_MAP = Path("trainset")
-EMB_MAP = Path("embeddings")
-UIT = Path("resultaten_eigen")         # wordt per encoder aangepast in main()
+TRAIN_CSV = Path("data/trainset/trainset.csv")
+TRAIN_MAP = Path("data/trainset")
+EMB_MAP = Path("data/embeddings")
+UIT = Path("resultaten/eigen_model")         # wordt per encoder aangepast in main()
 ENCODERS = {
     "streetclip": {"hf": "geolocal/StreetCLIP", "soort": "clip", "naam": "StreetCLIP"},
     "dinov3": {"hf": "facebook/dinov3-vitl16-pretrain-lvd1689m", "soort": "dino",
@@ -159,7 +163,7 @@ class Encoder:
 def vingerafdrukken(naam, fotos, foto_map, encoder):
     """Geeft (matrix, fotos_met_vingerafdruk) terug. Slaat tussendoor op."""
     from PIL import Image
-    EMB_MAP.mkdir(exist_ok=True)
+    EMB_MAP.mkdir(parents=True, exist_ok=True)
     pad = EMB_MAP / f"{naam}.npz"
     klaar = {}
     if pad.exists():
@@ -509,8 +513,8 @@ def main():
     # StreetCLIP houdt de oude bestandsnamen, zodat bestaande vingerafdrukken blijven werken
     voorvoegsel = "" if args.encoder == "streetclip" else f"{args.encoder}_"
     if args.encoder != "streetclip":
-        UIT = Path(f"resultaten_eigen_{args.encoder}")
-    UIT.mkdir(exist_ok=True)
+        UIT = Path(f"resultaten/eigen_model_{args.encoder}")
+    UIT.mkdir(parents=True, exist_ok=True)
     print(f"Encoder: {ENCODERS[args.encoder]['naam']} -> resultaten in '{UIT}/'")
     provincies = laad_provincies()
 

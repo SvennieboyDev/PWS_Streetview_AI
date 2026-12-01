@@ -1,0 +1,7 @@
+methode,land_goed_%,mediane_fout_km,gemiddelde_fout_km,binnen_25km_%,binnen_200km_%,binnen_750km_%
+Altijd meest voorkomende land,0.8,,,,,
+Altijd midden van Europa,,857.7,951.1,0.0,4.8,39.9
+StreetCLIP zonder training (land),45.0,,,,,
+Landmodel,48.3,,,,,
+km-model,44.4,227.8,384.3,7.0,46.1,86.6
+km-model + landmodel,48.5,221.2,377.6,7.4,46.8,86.8

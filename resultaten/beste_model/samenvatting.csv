@@ -1,0 +1,5 @@
+methode,n,mediane_fout_km,gemiddelde_fout_km,binnen_1km_%,binnen_5km_%,binnen_10km_%,binnen_25km_%,binnen_50km_%,juiste_provincie_%
+Beste model (onbekende maker),250,80.8,90.7,0.0,0.4,3.2,13.6,30.8,18.8
+Beste model (bekende maker),250,32.6,49.7,0.0,7.6,18.0,41.6,63.6,45.2
+Vorige beste,250,43.8,63.0,0.0,1.2,7.2,28.8,53.2,32.0
+Middelpunt (baseline),250,85.4,83.3,0.0,0.0,0.4,4.8,20.8,12.0

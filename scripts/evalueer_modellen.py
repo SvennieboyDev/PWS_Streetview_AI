@@ -24,9 +24,9 @@ Benodigd:
   (geoclip installeert zelf torch en transformers)
 
 Gebruik (in dezelfde map als mapillary_testset.py en de map testset/):
-  python evalueer_modellen.py              # alles
-  python evalueer_modellen.py --max 10     # snelle proef met 10 foto's
-  python evalueer_modellen.py --zonder-streetclip
+  python scripts/evalueer_modellen.py              # alles
+  python scripts/evalueer_modellen.py --max 10     # snelle proef met 10 foto's
+  python scripts/evalueer_modellen.py --zonder-streetclip
 
 De eerste keer worden de modellen gedownload (elk ca. 1,7 GB). Op een laptop
 zonder grafische kaart duurt het ongeveer 2-5 seconden per foto per model.
@@ -43,14 +43,18 @@ import statistics
 import sys
 from pathlib import Path
 
+# Altijd vanuit de projectmap werken (de map boven scripts/), waar je het script ook start
+import os as _os
+_os.chdir(Path(__file__).resolve().parent.parent)
+
 import requests
 
 from mapillary_testset import CSV_BESTAND, UITVOER_MAP as TESTSET_MAP
 from mapillary_testset import laad_provincies, punt_in_ring, zoek_provincie
 
 # ---------------- Instellingen ----------------
-RESULTATEN = Path("resultaten")
-GEMEENTEN_BESTAND = Path("gemeenten.geojson")
+RESULTATEN = Path("resultaten/nulmeting")
+GEMEENTEN_BESTAND = Path("data/kaarten/gemeenten.geojson")
 GEMEENTEN_URL = (
     "https://service.pdok.nl/cbs/gebiedsindelingen/2023/wfs/v1_0"
     "?request=GetFeature&service=WFS&version=2.0.0"
@@ -442,7 +446,7 @@ def kaart_fouten(fotos, methoden, regels, provincies, pad):
     # 1-3 kaarten naast elkaar, 4 als 2x2, meer in rijen van 3
     kolommen = len(modellen) if len(modellen) <= 3 else (2 if len(modellen) == 4 else 3)
     rijen = math.ceil(len(modellen) / kolommen)
-    fig, assen = plt.subplots(rijen, kolommen, figsize=(5.2 * kolommen, 6.3 * rijen + 0.9),
+    fig, assen = plt.subplots(rijen, kolommen, figsize=(5.2 * kolommen, 6.3 * rijen + 0.5),
                               dpi=150, facecolor=OPPERVLAK, squeeze=False)
     for ax in assen.flat[len(modellen):]:
         ax.set_visible(False)  # lege plekken in het raster
@@ -474,29 +478,22 @@ def kaart_fouten(fotos, methoden, regels, provincies, pad):
         # Titel per kaart: modelnaam vet, daaronder de mediane fout
         ax.text(0.0, 1.07, naam, transform=ax.transAxes, color=TEKST,
                 fontsize=12, fontweight="bold", va="bottom")
-        ax.text(0.0, 1.02, f"mediane fout {mediaan[naam]} km", transform=ax.transAxes,
+        fout = str(mediaan[naam]).replace(".", ",")  # Nederlandse decimale komma
+        ax.text(0.0, 1.02, f"mediane fout {fout} km", transform=ax.transAxes,
                 color=TEKST_2, fontsize=10, va="bottom")
         if buiten:
-            ax.text(0.0, -0.02, f"{buiten} voorspelling(en) buiten beeld",
+            ax.text(0.0, -0.02, f"{buiten} voorspellingen buiten beeld",
                     transform=ax.transAxes, color=TEKST_2, fontsize=8, va="top")
 
-    # Eén uitleg en één legenda voor de hele figuur
+    # Alleen een klein legendaatje onderaan; de uitleg hoort in het bijschrift in het verslag
     from matplotlib.lines import Line2D
-    kop = 0.9 / (6.3 * rijen + 0.9)  # deel van de hoogte voor titel, uitleg en legenda
-    fig.suptitle("Waar legt elk model de testfoto's neer?", x=0.01, ha="left",
-                 color=TEKST, fontsize=14, fontweight="bold", y=1.0)
-    fig.text(0.01, 1 - kop * 0.5, "Elk lijntje loopt van de echte plek van een foto "
-             "(grijze stip) naar de plek die het model voorspelde (gekleurde stip). "
-             "Korte lijntjes = goed.", ha="left", va="top", color=TEKST_2, fontsize=10)
+    onder = 0.5 / (6.3 * rijen + 0.5)
     fig.legend(handles=[
         Line2D([], [], marker="o", ls="", color=TEKST_2, markersize=4, label="echte plek"),
-        Line2D([], [], marker="o", ls="", color="#8a8983", markersize=5,
-               label="voorspelling (kleur van het model)"),
-    ], loc="upper left", frameon=False, fontsize=9, ncol=2,
-        bbox_to_anchor=(0.003, 1 - kop * 0.78))
+        Line2D([], [], marker="o", ls="", color="#8a8983", markersize=5, label="voorspelling"),
+    ], loc="lower center", frameon=False, fontsize=9, ncol=2, bbox_to_anchor=(0.5, 0.0))
     # h_pad: ruimte tussen de rijen, zodat titels niet over de kaart erboven vallen
-    fig.tight_layout(rect=(0, 0, 1, 1 - kop * 1.4), h_pad=5)
-    # bbox_inches="tight" zorgt dat er nooit tekst van de rand valt
+    fig.tight_layout(rect=(0, onder, 1, 1), h_pad=5)
     fig.savefig(pad, facecolor=OPPERVLAK, bbox_inches="tight", pad_inches=0.25)
     plt.close(fig)
 
@@ -508,7 +505,7 @@ def main():
                         help="StreetCLIP overslaan")
     args = parser.parse_args()
 
-    RESULTATEN.mkdir(exist_ok=True)
+    RESULTATEN.mkdir(parents=True, exist_ok=True)
     provincies = laad_provincies()
     fotos = lees_testset(args.max)
     print(f"{len(fotos)} foto's in de testset.")

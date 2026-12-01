@@ -1,0 +1,9 @@
+methode,n,mediane_fout_km,gemiddelde_fout_km,binnen_1km_%,binnen_5km_%,binnen_10km_%,binnen_25km_%,binnen_50km_%,juiste_provincie_%
+Eigen: vakjes 60 km,250,48.6,67.7,0.0,2.0,6.8,27.2,51.2,30.4
+Eigen: gewogen 40 km,250,52.5,59.0,0.0,1.2,3.2,22.4,47.6,26.8
+Eigen: kNN k=5,250,59.9,64.9,0.0,0.8,3.2,15.6,38.4,18.4
+StreetCLIP zonder training,250,94.9,106.4,0.0,0.8,2.0,9.2,26.0,15.2
+Eigen: slim (25 vakjes),250,46.9,67.0,0.0,2.4,7.6,29.2,52.4,32.4
+Eigen: slim + verfijning,250,43.8,63.0,0.0,1.2,7.2,28.8,53.2,32.0
+Middelpunt (baseline),250,85.4,83.3,0.0,0.0,0.4,4.8,20.8,12.0
+Willekeurig punt (baseline),250,110.7,113.6,0.0,0.4,1.2,6.0,17.6,10.8
